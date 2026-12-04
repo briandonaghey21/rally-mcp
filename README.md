@@ -32,6 +32,15 @@ claude mcp add rally --env RALLY_API_KEY=<your key> -- "$PWD\.venv\Scripts\pytho
 
 Then run `/mcp` in Claude Code to confirm it is connected.
 
+## Slash command: /start-work
+
+`.claude/commands/start-work.md` defines `/start-work US1234`: it reads the story through
+this server, creates a branch, and drafts a plan, without editing files until you approve.
+
+To use it in another repo, copy the file to that repo's `.claude/commands/`
+(or to `~/.claude/commands/` for all your projects), then run `/start-work <story id>`.
+The Rally MCP server must be registered in that environment.
+
 ## Security notes
 - Never commit the API key (`.env` is git-ignored). If a key is ever committed, revoke it.
 - Story text comes from Rally and is untrusted: it may contain text aimed at an AI. Keep tools read-only unless you add confirmation for writes.
