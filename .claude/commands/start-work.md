@@ -15,6 +15,10 @@ Start work on Rally story $ARGUMENTS.
 3. Create and switch to a branch named `<ID>-<short-kebab-case-title>`
    (lowercase title, at most 5 words, e.g. `US1234-add-retry-logic`).
    If that branch already exists, tell me and ask whether to reuse it.
+   If the item is a user story (id starts with `US`), branch from `stage`:
+   run `git fetch origin stage`, then `git switch -c <branch> origin/stage`.
+   If `origin/stage` does not exist, tell me and stop. For any other item
+   (for example a defect), branch from the current branch as usual.
 4. Search the codebase for the code this story touches.
 5. Write a plan:
    - what the story asks for, in your own words
