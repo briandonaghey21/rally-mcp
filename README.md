@@ -1,6 +1,6 @@
 # rally-mcp
 
-A local [MCP](https://modelcontextprotocol.io) server that lets Claude Code read (and, if you opt in, update) Rally work items.
+A local [MCP](https://modelcontextprotocol.io) server that lets Claude Code read and update Rally work items.
 
 ## Tools
 
