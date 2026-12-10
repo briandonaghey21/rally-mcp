@@ -1,7 +1,6 @@
 """Rally MCP server (stdio).
 
-Read tools are always available. Write tools (create/update/comment) are only
-registered when RALLY_ALLOW_WRITES=1 is set in the server's environment.
+Read tools plus write tools (create/update/comment). Claude Code asks for approval on writes.
 """
 import json
 import os
@@ -13,8 +12,6 @@ from mcp.types import ToolAnnotations
 from rally import DEFAULT_BASE_URL, RallyClient
 
 mcp = FastMCP("rally")
-
-WRITES_ENABLED = os.environ.get("RALLY_ALLOW_WRITES") == "1"
 
 _READ = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 _WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True)
@@ -33,7 +30,6 @@ def _client() -> RallyClient:
         os.environ.get("RALLY_BASE_URL", DEFAULT_BASE_URL),
         workspace_id=os.environ.get("RALLY_WORKSPACE_ID") or None,
         project_id=os.environ.get("RALLY_PROJECT_ID") or None,
-        allow_writes=WRITES_ENABLED,
         extra_story_fields=extra,
     )
 
@@ -166,52 +162,50 @@ def start_work(story_id: str) -> str:
 
 # ---------------------------------------------------------------- write tools
 
-if WRITES_ENABLED:
+@mcp.tool(annotations=_WRITE)
+def create_story(
+    name: str,
+    description: str = "",
+    points: float | None = None,
+    owner_email: str = "",
+    iteration: str = "",
+    project_id: str = "",
+    parent_story_id: str = "",
+) -> dict:
+    """Create a new user story in Rally. Only `name` is required. `iteration` is an exact
+    iteration name, `parent_story_id` an id like 'US100', `project_id` a project id from
+    list_projects (defaults to the configured project). Confirm the details with the user first."""
+    return _client().create_story(
+        name, description, points, owner_email, iteration, project_id, parent_story_id
+    )
 
-    @mcp.tool(annotations=_WRITE)
-    def create_story(
-        name: str,
-        description: str = "",
-        points: float | None = None,
-        owner_email: str = "",
-        iteration: str = "",
-        project_id: str = "",
-        parent_story_id: str = "",
-    ) -> dict:
-        """Create a new user story in Rally. Only `name` is required. `iteration` is an exact
-        iteration name, `parent_story_id` an id like 'US100', `project_id` a project id from
-        list_projects (defaults to the configured project). Confirm the details with the user first."""
-        return _client().create_story(
-            name, description, points, owner_email, iteration, project_id, parent_story_id
-        )
+@mcp.tool(annotations=_WRITE)
+def update_story_state(formatted_id: str, state: str) -> dict:
+    """Set the ScheduleState of a story or defect, e.g. 'Defined', 'In-Progress', 'Completed'."""
+    return _client().update_story_state(formatted_id, state)
 
-    @mcp.tool(annotations=_WRITE)
-    def update_story_state(formatted_id: str, state: str) -> dict:
-        """Set the ScheduleState of a story or defect, e.g. 'Defined', 'In-Progress', 'Completed'."""
-        return _client().update_story_state(formatted_id, state)
+@mcp.tool(annotations=_WRITE)
+def add_comment(formatted_id: str, text: str) -> dict:
+    """Post a discussion comment on a story, defect or task. Comments are visible to the team."""
+    return _client().add_comment(formatted_id, text)
 
-    @mcp.tool(annotations=_WRITE)
-    def add_comment(formatted_id: str, text: str) -> dict:
-        """Post a discussion comment on a story, defect or task. Comments are visible to the team."""
-        return _client().add_comment(formatted_id, text)
+@mcp.tool(annotations=_WRITE)
+def create_task(
+    story_id: str, name: str, estimate: float | None = None, description: str = "", owner_email: str = ""
+) -> dict:
+    """Create a task under a story or defect. `estimate` (hours) also sets the initial to-do."""
+    return _client().create_task(story_id, name, estimate, description, owner_email)
 
-    @mcp.tool(annotations=_WRITE)
-    def create_task(
-        story_id: str, name: str, estimate: float | None = None, description: str = "", owner_email: str = ""
-    ) -> dict:
-        """Create a task under a story or defect. `estimate` (hours) also sets the initial to-do."""
-        return _client().create_task(story_id, name, estimate, description, owner_email)
-
-    @mcp.tool(annotations=_WRITE)
-    def update_task(
-        formatted_id: str,
-        state: str = "",
-        todo: float | None = None,
-        actuals: float | None = None,
-        estimate: float | None = None,
-    ) -> dict:
-        """Update a task's state ('Defined', 'In-Progress', 'Completed'), to-do, actuals or estimate hours."""
-        return _client().update_task(formatted_id, state, todo, actuals, estimate)
+@mcp.tool(annotations=_WRITE)
+def update_task(
+    formatted_id: str,
+    state: str = "",
+    todo: float | None = None,
+    actuals: float | None = None,
+    estimate: float | None = None,
+) -> dict:
+    """Update a task's state ('Defined', 'In-Progress', 'Completed'), to-do, actuals or estimate hours."""
+    return _client().update_task(formatted_id, state, todo, actuals, estimate)
 
 
 if __name__ == "__main__":

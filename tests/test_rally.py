@@ -76,7 +76,7 @@ BASE = "https://rally.test/v2.0"
 
 
 def make_writer(handler):
-    return RallyClient("k", BASE, httpx.MockTransport(handler), allow_writes=True)
+    return RallyClient("k", BASE, httpx.MockTransport(handler))
 
 
 def test_pagination_follows_pages_and_respects_limit():
@@ -234,19 +234,6 @@ def test_current_iteration_and_blocked_and_tasks_and_defects():
     assert c.list_my_tasks("a@b.com")[0]["story"] == "S"
     assert c.list_my_defects("a@b.com")[0]["id"] == "US1"
     assert c.get_task("TA1")["id"] == "TA1"
-
-
-def test_writes_disabled_by_default():
-    c = make_client(lambda r: result([]))
-    for call in (
-        lambda: c.create_story("x"),
-        lambda: c.update_story_state("US1", "Defined"),
-        lambda: c.add_comment("US1", "hi"),
-        lambda: c.create_task("US1", "t"),
-        lambda: c.update_task("TA1", state="Completed"),
-    ):
-        with pytest.raises(RallyError, match="Writes are disabled"):
-            call()
 
 
 def test_create_story_resolves_refs_and_posts():

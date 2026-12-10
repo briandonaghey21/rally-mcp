@@ -3,8 +3,6 @@
 Endpoints and field names follow the WSAPI v2.0 conventions; verify them
 against your Rally instance's docs: https://rally1.rallydev.com/slm/doc/webservice/
 
-Reads are always allowed. Writes (create/update/comment) only work when the client
-is built with ``allow_writes=True`` (the server sets this from RALLY_ALLOW_WRITES=1).
 """
 from __future__ import annotations
 
@@ -129,7 +127,6 @@ class RallyClient:
         *,
         workspace_id: str | None = None,
         project_id: str | None = None,
-        allow_writes: bool = False,
         extra_story_fields: tuple[str, ...] = (),
     ) -> None:
         self._http = httpx.Client(
@@ -140,7 +137,6 @@ class RallyClient:
         self._base = base_url.rstrip("/")
         self._workspace = _validate(_OBJECT_ID, workspace_id, "workspace id") if workspace_id else None
         self._project = _validate(_OBJECT_ID, project_id, "project id") if project_id else None
-        self.allow_writes = allow_writes
         self._extra = tuple(_validate(_FIELD, f, "field name") for f in extra_story_fields)
 
     # ------------------------------------------------------------------ plumbing
@@ -251,10 +247,6 @@ class RallyClient:
     def _find(self, resource: str, fid: str, fetch: str) -> dict[str, Any] | None:
         rows = self._query(resource, _eq("FormattedID", fid), fetch, limit=1)
         return rows[0] if rows else None
-
-    def _require_writes(self) -> None:
-        if not self.allow_writes:
-            raise RallyError("Writes are disabled. Set RALLY_ALLOW_WRITES=1 to enable write tools.")
 
     def _write(self, method: str, url: str, root: str, body: dict[str, Any]) -> dict[str, Any]:
         data = self._request(method, url, json=body, params=self._scope())
@@ -554,7 +546,6 @@ class RallyClient:
         project_id: str = "",
         parent_story_id: str = "",
     ) -> dict[str, Any]:
-        self._require_writes()
         if not isinstance(name, str) or not name.strip() or len(name) > 500:
             raise ValueError("Story name must be 1-500 characters")
         if len(description) > 20000:
@@ -585,7 +576,6 @@ class RallyClient:
         return {"id": obj.get("FormattedID"), "name": obj.get("Name", fields["Name"]), "ref": obj.get("_ref")}
 
     def update_story_state(self, formatted_id: str, state: str) -> dict[str, Any]:
-        self._require_writes()
         fid, resource = self._prefix_resource(formatted_id, ("US", "DE"))
         state = _validate(_STATE, state, "state")
         ref = self._ref_for(resource, _eq("FormattedID", fid), fid)
@@ -593,7 +583,6 @@ class RallyClient:
         return {"id": fid, "state": state}
 
     def add_comment(self, formatted_id: str, text: str) -> dict[str, Any]:
-        self._require_writes()
         fid, resource = self._prefix_resource(formatted_id, ("US", "DE", "TA"))
         if not isinstance(text, str) or not text.strip() or len(text) > 4000:
             raise ValueError("Comment must be 1-4000 characters")
@@ -612,7 +601,6 @@ class RallyClient:
         description: str = "",
         owner_email: str = "",
     ) -> dict[str, Any]:
-        self._require_writes()
         sid, resource = self._prefix_resource(story_id, ("US", "DE"))
         if not isinstance(name, str) or not name.strip() or len(name) > 500:
             raise ValueError("Task name must be 1-500 characters")
@@ -645,7 +633,6 @@ class RallyClient:
         actuals: float | None = None,
         estimate: float | None = None,
     ) -> dict[str, Any]:
-        self._require_writes()
         fid, resource = self._prefix_resource(formatted_id, ("TA",))
         fields: dict[str, Any] = {}
         if state:
