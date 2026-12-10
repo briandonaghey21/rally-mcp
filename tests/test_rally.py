@@ -311,3 +311,27 @@ def test_html_to_text():
     assert html_to_text(None) is None
     assert html_to_text("<div>a<br>b</div><div>c</div>") == "a\nb\n\nc"
     assert html_to_text("x &amp; y") == "x & y"
+
+
+def test_list_feature_stories():
+    queries = []
+
+    def handler(req):
+        queries.append((req.url.path, req.url.params["query"]))
+        if req.url.path.endswith("/portfolioitem"):
+            return result([{"FormattedID": "F9", "Name": "Big", "State": {"_refObjectName": "Building"}}])
+        return result([{"FormattedID": "US1", "Name": "a", "ScheduleState": "Defined", "PlanEstimate": 2,
+                        "Owner": {"_refObjectName": "Me"}, "Blocked": False}])
+
+    out = make_client(handler).list_feature_stories("f9", state="Defined")
+    assert out["feature"] == {"id": "F9", "name": "Big", "state": "Building"}
+    assert out["stories"] == [{"id": "US1", "name": "a", "state": "Defined", "points": 2, "owner": "Me", "blocked": False}]
+    assert queries[1][1] == '((PortfolioItem.FormattedID = "F9") AND (ScheduleState = "Defined"))'
+
+
+def test_list_feature_stories_errors():
+    c = make_client(lambda r: result([]))
+    assert "not found" in c.list_feature_stories("F1")["error"]
+    for bad in ("US1", "DE2", 'F1" OR (x', "123"):
+        with pytest.raises(ValueError):
+            c.list_feature_stories(bad)

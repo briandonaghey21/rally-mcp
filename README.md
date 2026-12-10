@@ -5,7 +5,7 @@ A local [MCP](https://modelcontextprotocol.io) server that lets Claude Code read
 ## Tools
 
 Read (always on):
-- `list_projects`, `get_current_iteration`, `list_iteration_stories(iteration_name)`
+- `list_projects`, `get_current_iteration`, `list_iteration_stories(iteration_name)`, `list_feature_stories(feature_id)`
 - `list_my_stories`, `list_my_defects`, `list_my_tasks`, `get_blocked_stories`
 - `search_stories(text)`, `get_story` (stories **and** defects: `US1234`, `DE55`), `get_task`
 - `get_story_comments`, `get_story_hierarchy` (feature/parent/children/dependencies), `get_test_cases`, `list_attachments`

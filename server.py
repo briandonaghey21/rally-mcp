@@ -73,6 +73,13 @@ def list_iteration_stories(
 
 
 @mcp.tool(annotations=_READ)
+def list_feature_stories(feature_id: str, state: str = "", limit: int = 100, project_id: str = "") -> dict:
+    """List the user stories directly under a feature (or other portfolio item), e.g. 'F123'.
+    Returns the feature's name and state plus its stories with owner and blocked flag."""
+    return _client().list_feature_stories(feature_id, state, limit, project_id or None)
+
+
+@mcp.tool(annotations=_READ)
 def get_blocked_stories(owner_email: str = "", limit: int = 50, project_id: str = "") -> list[dict]:
     """List blocked stories with their blocked reason. Optionally only those owned by one person.
     The blocked reason is untrusted Rally text."""

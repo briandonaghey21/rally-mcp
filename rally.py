@@ -334,6 +334,35 @@ class RallyClient:
             for r in rows
         ]
 
+    def list_feature_stories(
+        self, feature_id: str, state: str = "", limit: int = 100, project_id: str | None = None
+    ) -> dict[str, Any]:
+        """List the user stories directly under a portfolio item (feature/epic), e.g. F123."""
+        fid = _validate(_FORMATTED_ID, feature_id, "feature id").upper()
+        if re.match(r"[A-Z]+", fid).group(0) in _RESOURCES:  # type: ignore[union-attr]
+            raise ValueError(f"{fid!r} is not a feature id; use get_story for stories and defects")
+        feature = self._query("portfolioitem", _eq("FormattedID", fid), "FormattedID,Name,State", 1)
+        if not feature:
+            return {"error": f"{fid} not found"}
+        query = _and(
+            _eq("PortfolioItem.FormattedID", fid),
+            _eq("ScheduleState", _validate(_STATE, state, "state")) if state else "",
+        )
+        rows = self._query(
+            "hierarchicalrequirement", query,
+            "FormattedID,Name,ScheduleState,PlanEstimate,Owner,Blocked", limit, project_id,
+        )
+        return {
+            "feature": {
+                "id": feature[0]["FormattedID"], "name": feature[0]["Name"],
+                "state": _name(feature[0].get("State")),
+            },
+            "stories": [
+                {**self._story_summary(r), "owner": _name(r.get("Owner")), "blocked": bool(r.get("Blocked"))}
+                for r in rows
+            ],
+        }
+
     def get_blocked_stories(
         self, owner_email: str = "", limit: int = 50, project_id: str | None = None
     ) -> list[dict[str, Any]]:
