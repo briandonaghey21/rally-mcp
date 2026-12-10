@@ -11,7 +11,7 @@ Read (always on):
 - `get_story_comments`, `get_story_hierarchy` (feature/parent/children/dependencies), `get_test_cases`, `list_attachments`
 
 Write (only registered when `RALLY_ALLOW_WRITES=1`):
-- `create_story`, `update_story_state`, `add_comment`, `link_pr`, `create_task`, `update_task`
+- `create_story`, `update_story_state`, `add_comment`, `create_task`, `update_task`
 
 Also: resource `rally://story/{id}` and prompt `start_work` (same flow as the slash command).
 

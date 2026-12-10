@@ -604,11 +604,6 @@ class RallyClient:
         )
         return {"id": fid, "commented": True}
 
-    def link_pr(self, formatted_id: str, url: str) -> dict[str, Any]:
-        if not isinstance(url, str) or not re.match(r"^https://[^\s<>\"']{1,500}$", url):
-            raise ValueError("url must be an https:// link without spaces")
-        return self.add_comment(formatted_id, f"Pull request: {url}")
-
     def create_task(
         self,
         story_id: str,

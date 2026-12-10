@@ -196,11 +196,6 @@ if WRITES_ENABLED:
         return _client().add_comment(formatted_id, text)
 
     @mcp.tool(annotations=_WRITE)
-    def link_pr(formatted_id: str, url: str) -> dict:
-        """Record a pull request link on a story or defect by posting it as a comment."""
-        return _client().link_pr(formatted_id, url)
-
-    @mcp.tool(annotations=_WRITE)
     def create_task(
         story_id: str, name: str, estimate: float | None = None, description: str = "", owner_email: str = ""
     ) -> dict:
