@@ -276,6 +276,40 @@ def test_create_story_validation_and_rally_errors():
         c.create_story("ok")
 
 
+def test_create_story_under_feature():
+    queries, posted = [], []
+
+    def handler(req):
+        if req.method == "POST":
+            posted.append(__import__("json").loads(req.read())["HierarchicalRequirement"])
+            return httpx.Response(200, json={"CreateResult": {"Errors": [], "Object": {"FormattedID": "US8"}}})
+        queries.append((req.url.path, req.url.params["query"]))
+        return result([{"ObjectID": 4, "_ref": f"{BASE}/portfolioitem/feature/4"}])
+
+    assert make_writer(handler).create_story("New", feature_id="f123")["id"] == "US8"
+    assert queries == [("/v2.0/portfolioitem", '(FormattedID = "F123")')]
+    assert posted == [{"Name": "New", "PortfolioItem": f"{BASE}/portfolioitem/feature/4"}]
+
+
+def test_create_story_rejects_bad_parents_without_posting():
+    requests = []
+
+    def handler(req):
+        requests.append(req.method)
+        return result([])
+
+    c = make_writer(handler)
+    with pytest.raises(ValueError, match="not both"):
+        c.create_story("New", parent_story_id="US1", feature_id="F1")
+    for bad in ("US1", "DE2", 'F1" OR (x', "123"):
+        with pytest.raises(ValueError):
+            c.create_story("New", feature_id=bad)
+    assert requests == []
+    with pytest.raises(RallyError, match="F9 not found"):
+        c.create_story("New", feature_id="F9")
+    assert requests == ["GET"]
+
+
 def test_update_state_comment_link_and_tasks():
     calls = []
 

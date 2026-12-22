@@ -244,6 +244,14 @@ class RallyClient:
             raise ValueError(f"Unsupported id {fid!r}: expected one of {', '.join(allowed)}")
         return fid, _RESOURCES[prefix]
 
+    @staticmethod
+    def _feature_id(value: str, hint: str) -> str:
+        """Validate a portfolio item id. Its prefix varies by level, so only rule out known others."""
+        fid = _validate(_FORMATTED_ID, value, "feature id").upper()
+        if re.match(r"[A-Z]+", fid).group(0) in _RESOURCES:  # type: ignore[union-attr]
+            raise ValueError(f"{fid!r} is not a feature id; {hint}")
+        return fid
+
     def _find(self, resource: str, fid: str, fetch: str) -> dict[str, Any] | None:
         rows = self._query(resource, _eq("FormattedID", fid), fetch, limit=1)
         return rows[0] if rows else None
@@ -338,9 +346,7 @@ class RallyClient:
         self, feature_id: str, state: str = "", limit: int = 100, project_id: str | None = None
     ) -> dict[str, Any]:
         """List the user stories directly under a portfolio item (feature/epic), e.g. F123."""
-        fid = _validate(_FORMATTED_ID, feature_id, "feature id").upper()
-        if re.match(r"[A-Z]+", fid).group(0) in _RESOURCES:  # type: ignore[union-attr]
-            raise ValueError(f"{fid!r} is not a feature id; use get_story for stories and defects")
+        fid = self._feature_id(feature_id, "use get_story for stories and defects")
         feature = self._query("portfolioitem", _eq("FormattedID", fid), "FormattedID,Name,State", 1)
         if not feature:
             return {"error": f"{fid} not found"}
@@ -574,11 +580,15 @@ class RallyClient:
         iteration: str = "",
         project_id: str = "",
         parent_story_id: str = "",
+        feature_id: str = "",
     ) -> dict[str, Any]:
         if not isinstance(name, str) or not name.strip() or len(name) > 500:
             raise ValueError("Story name must be 1-500 characters")
         if len(description) > 20000:
             raise ValueError("Description too long (max 20000 characters)")
+        if parent_story_id and feature_id:
+            # Rally rejects a story that has both Parent and PortfolioItem.
+            raise ValueError("Pass parent_story_id or feature_id, not both")
         fields: dict[str, Any] = {"Name": name.strip()}
         if description:
             fields["Description"] = _plain_to_html(description)
@@ -597,6 +607,9 @@ class RallyClient:
         if parent_story_id:
             pid, _ = self._prefix_resource(parent_story_id, ("US",))
             fields["Parent"] = self._ref_for("hierarchicalrequirement", _eq("FormattedID", pid), pid)
+        if feature_id:
+            fid = self._feature_id(feature_id, "use parent_story_id for a parent story")
+            fields["PortfolioItem"] = self._ref_for("portfolioitem", _eq("FormattedID", fid), fid)
         result = self._write(
             "POST", f"{self._base}/hierarchicalrequirement/create", "CreateResult",
             {"HierarchicalRequirement": fields},

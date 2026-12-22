@@ -180,12 +180,15 @@ def create_story(
     iteration: str = "",
     project_id: str = "",
     parent_story_id: str = "",
+    feature_id: str = "",
 ) -> dict:
-    """Create a new user story in Rally. Only `name` is required. `iteration` is an exact
-    iteration name, `parent_story_id` an id like 'US100', `project_id` a project id from
-    list_projects (defaults to the configured project). Confirm the details with the user first."""
+    """Create a new user story in Rally. Only `name` is required by this tool, but some workspaces
+    require every story to have a parent: pass `feature_id` (e.g. 'F123') to put it under a feature,
+    or `parent_story_id` (e.g. 'US100') to make it a child story, not both. `iteration` is an exact
+    iteration name, `project_id` a project id from list_projects (defaults to the configured
+    project). Confirm the details with the user first."""
     return _client().create_story(
-        name, description, points, owner_email, iteration, project_id, parent_story_id
+        name, description, points, owner_email, iteration, project_id, parent_story_id, feature_id
     )
 
 @mcp.tool(annotations=_WRITE)
